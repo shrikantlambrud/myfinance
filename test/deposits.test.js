@@ -235,3 +235,19 @@ test('early-exit rate defaults to the plan rate: no lock-in means interest keeps
   assert.equal(d.plan.today.interest, d.plan.today.accrued);
   assert.ok(d.plan.today.interest > 400);
 });
+
+test('before the investor migration is applied, Today, Analytics and Reports still work', async () => {
+  const g = await start({ today: '2026-06-15' });
+  try {
+    await g.addUser('o', 'owner');
+    const t = await g.login('o');
+    await g.db.run('DROP TABLE deposit_payments');
+    await g.db.run('DROP TABLE deposit_plans');
+    assert.equal((await g.req('GET', '/api/dashboard', undefined, t)).status, 200);
+    assert.equal((await g.req('GET', '/api/analytics?months=6', undefined, t)).status, 200);
+    assert.equal((await g.req('GET', '/api/reports/summary?from=2026-06-01&to=2026-06-30', undefined, t)).status, 200);
+    const inv = await g.req('GET', '/api/deposits', undefined, t);
+    assert.equal(inv.status, 503);
+    assert.match(inv.data.error || inv.data.message || JSON.stringify(inv.data), /npm run migrate/);
+  } finally { await g.close(); }
+});

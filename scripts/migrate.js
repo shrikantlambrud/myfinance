@@ -12,9 +12,14 @@ const cfg = loadConfig();
   const mysql = require('mysql2/promise');
   const conn = await mysql.createConnection({
     host: cfg.db.host, port: cfg.db.port, user: cfg.db.user, password: cfg.db.password,
-    multipleStatements: true, charset: 'utf8mb4',
+    multipleStatements: true, charset: 'utf8mb4', ssl: cfg.db.ssl,
   });
-  await conn.query(`CREATE DATABASE IF NOT EXISTS \`${cfg.db.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+  try {
+    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${cfg.db.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+  } catch (e) {
+    // Hosted MySQL users often cannot create databases; that is fine when the database already exists.
+    console.log('Note: could not create the database (' + e.code + '). Continuing with the existing one.');
+  }
   await conn.query(`USE \`${cfg.db.database}\``);
   await conn.query('CREATE TABLE IF NOT EXISTS migrations (name VARCHAR(100) PRIMARY KEY, applied_at DATETIME NOT NULL) ENGINE=InnoDB');
   const [done] = await conn.query('SELECT name FROM migrations');

@@ -29,6 +29,9 @@ function loadConfig(env = process.env) {
       database: env.DB_NAME || 'myfinance',
       // MySQL session time zone so CURRENT_TIMESTAMP-style values match the business timezone
       tzOffset: env.DB_TZ_OFFSET || '+05:30',
+      // Online MySQL services (Aiven, Railway, TiDB, Azure ...) usually insist on an encrypted connection.
+      // DB_SSL=1 turns encryption on; DB_SSL=strict also checks the server certificate.
+      ssl: env.DB_SSL === 'strict' ? { rejectUnauthorized: true } : (env.DB_SSL === '1' || env.DB_SSL === 'true') ? { rejectUnauthorized: false } : undefined,
     },
     jwtSecret: env.JWT_SECRET || '',
     tokenTtlHours: parseFloat(env.TOKEN_TTL_HOURS || '12'),

@@ -444,3 +444,20 @@ path[class*="ch-a"] { opacity: .13; }
 
 /* cash book: in=green (.pos), out=red (.neg) already; balance explicitly black */
 .cb-balance { color: var(--ink); font-weight: 600; }
+
+/* ---------- Report Centre ---------- */
+.rc-group + .rc-group { margin-top: 14px; }
+.rc-group h3 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 8px; }
+.rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.rc-card { text-align: left; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-height: 64px; }
+.rc-card strong { font-size: 15px; }
+.rc-card span { font-size: 13px; color: var(--ink-2); line-height: 1.35; }
+.rc-card:hover { border-color: var(--neel); }
+.rc-card[aria-pressed="true"] { border-color: var(--neel); background: var(--neel-tint); box-shadow: inset 3px 0 0 var(--neel); }
+.rc-params { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; }
+.rc-params label { color: var(--ink-2); font-size: 14px; }
+.rc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.tbl tr.rc-head td { background: var(--rule-soft); font-weight: 700; }
+.tbl tr.rc-total td { font-weight: 700; border-top: 2px solid var(--ink-2); }
+.tbl tr.rc-muted td { color: var(--ink-3); font-style: italic; }
+.tbl tfoot.rc-foot td { font-weight: 700; border-top: 2px solid var(--ink-2); background: var(--rule-soft); }

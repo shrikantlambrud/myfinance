@@ -2,7 +2,7 @@
 const { toPaise, fromPaise } = require('../engine/money');
 const { addDays } = require('../engine/dates');
 const L = require('./loans');
-const { availableCashPaise } = require('./common');
+const { availableCashPaise, ifTableExists } = require('./common');
 const { notFound } = require('../lib/errors');
 
 const R = fromPaise;
@@ -160,10 +160,10 @@ async function dashboard(db, asOf) {
                       WHERE r.reversed_at IS NULL AND i.deleted_at IS NULL), 0) AS returned,
             COALESCE((SELECT SUM(profit_part) FROM investment_returns r JOIN investments i ON i.id = r.investment_id
                       WHERE r.reversed_at IS NULL AND i.deleted_at IS NULL), 0) AS profit`);
-  const dep = await db.get(
+  const dep = await ifTableExists(() => db.get(
     `SELECT COALESCE(SUM(p.principal_part), 0) AS held, COUNT(DISTINCT d.id) AS n
      FROM deposit_payments p JOIN deposit_plans d ON d.id = p.plan_id
-     WHERE p.kind = 'deposit' AND p.reversed_at IS NULL AND d.status = 'active'`);
+     WHERE p.kind = 'deposit' AND p.reversed_at IS NULL AND d.status = 'active'`), { held: 0, n: 0 });
   const recent = await db.all(
     `SELECT p.id, p.receipt_no, p.paid_on, p.amount, p.kind, l.loan_no, l.direction, pt.name AS party_name
      FROM payments p JOIN loans l ON l.id = p.loan_id JOIN parties pt ON pt.id = l.party_id

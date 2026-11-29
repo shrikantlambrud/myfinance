@@ -2,6 +2,7 @@
 const { toPaise, fromPaise } = require('../engine/money');
 const { addMonths } = require('../engine/dates');
 const views = require('./views');
+const { ifTableExists } = require('./common');
 
 const R = fromPaise;
 const TYPE_LABEL = { interest_only: 'Interest only', emi_monthly: 'Monthly EMI', emi_daily: 'Daily EMI' };
@@ -70,7 +71,7 @@ async function analytics(db, asOf, nMonths) {
   }
 
   /* ---- interest paid out to investors (deposit plans) ---- */
-  (await db.all("SELECT paid_on, interest_part FROM deposit_payments WHERE kind = 'payout' AND reversed_at IS NULL"))
+  (await ifTableExists(() => db.all("SELECT paid_on, interest_part FROM deposit_payments WHERE kind = 'payout' AND reversed_at IS NULL"), []))
     .forEach((r) => add(S.borrowCost, r.paid_on, toPaise(r.interest_part)));
 
   /* ---- expenses + investment profit ---- */

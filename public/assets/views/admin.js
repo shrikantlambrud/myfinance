@@ -1,78 +1,8 @@
-import { get, post, patch, put, download, ApiError } from '../api.js';
+import { get, post, patch, put, ApiError } from '../api.js';
 import {
   h, mount, inr, fmtDate, todayLocal, badge, icon, on, toast, openSheet, readForm, showErrors, clearErrors, numOrNull, strOrNull, busy,
 } from '../ui.js';
 import { state, isOwner } from '../state.js';
-
-/* ---------------- reports ---------------- */
-function range(kind) {
-  const t = todayLocal();
-  const [y, m] = t.split('-').map(Number);
-  const pad = (n) => String(n).padStart(2, '0');
-  if (kind === 'month') return { from: `${y}-${pad(m)}-01`, to: t };
-  if (kind === 'last') {
-    const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
-    const last = new Date(Date.UTC(py, pm, 0)).getUTCDate();
-    return { from: `${py}-${pad(pm)}-01`, to: `${py}-${pad(pm)}-${last}` };
-  }
-  if (kind === 'fy') return { from: `${m >= 4 ? y : y - 1}-04-01`, to: t };
-  return { from: '2000-01-01', to: t };
-}
-let rep = range('month');
-let repKind = 'month';
-
-export async function reports(root) {
-  const r = await get(`/api/reports/summary?from=${rep.from}&to=${rep.to}`);
-  const ci = await get('/api/reports/customer-interest');
-  const line = (k, v, cls = '') => h`<tr class="sub"><td>${k}</td><td class="${cls}">${inr(v)}</td></tr>`;
-  const PRESETS = [['month', 'This month'], ['last', 'Last month'], ['fy', 'This financial year'], ['all', 'All time']];
-  mount(root, h`
-    <div class="page-head"><div><h1>Reports</h1><div class="sub">${fmtDate(r.from)} to ${fmtDate(r.to)}</div></div></div>
-    <section class="section">
-      <div class="section-head"><div class="chips" id="rp-chips">${PRESETS.map(([k, l]) => h`<button class="chip" data-k="${k}" aria-pressed="${String(k === repKind)}">${l}</button>`)}</div>
-        <div class="row wrap"><input type="date" id="rp-from" value="${r.from}" aria-label="From date" style="width:auto"><span class="muted">to</span><input type="date" id="rp-to" value="${r.to}" aria-label="To date" style="width:auto"></div></div>
-      <div class="section-body">
-        <table class="sum" style="max-width:560px">
-          <tr><td colspan="2"><b>Income</b></td></tr>
-          ${line('Interest received', r.income.interest)}${line('Late fees', r.income.late_fees)}${line('Foreclosure charges', r.income.foreclosure_charges)}
-          ${line('Processing fees', r.income.processing_fees)}${line('Investment profit', r.income.investment_profit)}
-          <tr class="total"><td>Total income</td><td>${inr(r.total_income)}</td></tr>
-          <tr><td colspan="2" style="padding-top:18px"><b>Costs</b></td></tr>
-          ${line('Interest paid on borrowings', r.costs.borrowing_interest)}${line('Fees on borrowings', r.costs.borrowing_fees)}${line('Interest paid to investors', r.costs.deposit_interest)}${line('Expenses', r.costs.expenses)}
-          <tr class="total"><td>Total costs</td><td>${inr(r.total_costs)}</td></tr>
-          <tr class="total"><td>${r.net_profit >= 0 ? 'Net profit' : 'Net loss'}</td><td class="${r.net_profit >= 0 ? 'pos' : 'neg'}">${inr(r.net_profit)}</td></tr>
-        </table>
-        <p class="faint" style="margin-top:12px;font-size:14px;max-width:560px">Income counts money actually received in this period. Discounts given on foreclosure reduce it automatically.</p>
-      </div></section>
-    <section class="section"><div class="section-head"><h2>Activity</h2></div>
-      <div class="section-body"><div class="facts">
-        <div><div class="k">Loans given</div><div class="v num">${r.activity.loans_given} · ${inr(r.activity.disbursed)}</div></div>
-        <div><div class="k">Collected from customers</div><div class="v num">${inr(r.activity.collected)}</div><div class="k">${r.activity.payments_received} payments</div></div>
-        <div><div class="k">Borrowed</div><div class="v num">${r.activity.loans_taken} · ${inr(r.activity.borrowed)}</div></div>
-        <div><div class="k">Repaid to lenders</div><div class="v num">${inr(r.activity.repaid_to_lenders)}</div></div></div></div></section>
-    <section class="section">
-      <div class="section-head"><h2>Interest received - customer × year</h2>
-        <button class="btn secondary small" data-action="dl" data-url="/api/reports/customer-interest.csv" data-name="customer_interest.csv">Download CSV</button></div>
-      ${ci.customers.length ? h`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Customer</th>${ci.years.map((y) => h`<th class="r">${y}</th>`)}<th class="r">All time</th></tr></thead><tbody>
-          ${ci.customers.map((c) => h`<tr><td class="first name">${c.name}</td>${ci.years.map((y) => h`<td class="r num">${c.years[y] ? inr(c.years[y]) : '–'}</td>`)}<td class="r num" style="font-weight:600">${inr(c.total)}</td></tr>`)}
-        </tbody><tfoot><tr><td>Total</td>${ci.years.map((y) => h`<td class="r num">${inr(ci.year_totals[y])}</td>`)}<td class="r num">${inr(ci.grand_total)}</td></tr></tfoot></table></div>`
-    : h`<div class="empty">No interest collected yet.</div>`}
-    </section>
-    <section class="section"><div class="section-head"><h2>Download for Excel</h2></div>
-      <div class="section-body row wrap">
-        <button class="btn secondary" data-action="dl" data-url="/api/reports/loans.csv?direction=given" data-name="loans.csv">All loans</button>
-        <button class="btn secondary" data-action="dl" data-url="/api/reports/loans.csv?direction=taken" data-name="borrowings.csv">Borrowings</button>
-        <button class="btn secondary" data-action="dl" data-url="/api/reports/payments.csv?from=${r.from}&to=${r.to}" data-name="payments.csv">Payments in this period</button>
-        <button class="btn secondary" data-action="dl" data-url="/api/reports/ledger.csv?from=${r.from}&to=${r.to}" data-name="cashbook.csv">Cash book in this period</button></div></section>`);
-  root.querySelector('#rp-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { repKind = b.dataset.k; rep = range(repKind); state.rerender(); } });
-  const dates = () => {
-    const f = root.querySelector('#rp-from').value, t = root.querySelector('#rp-to').value;
-    if (f && t && f <= t) { rep = { from: f, to: t }; repKind = ''; state.rerender(); }
-  };
-  root.querySelector('#rp-from').addEventListener('change', dates);
-  root.querySelector('#rp-to').addEventListener('change', dates);
-}
-on('dl', async (el) => { await download(el.dataset.url, el.dataset.name); });
 
 /* ---------------- team ---------------- */
 export async function team(root) {

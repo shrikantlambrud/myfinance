@@ -55,4 +55,13 @@ async function getSettings(db) {
   };
 }
 
-module.exports = { pad, qmarks, chunk, envOf, audit, addLedger, reverseLedgerFor, availableCashPaise, getSettings };
+// Runs a query on a table added by a later migration. If that migration has not been applied yet
+// (table missing), the older screens keep working and simply see `fallback`.
+async function ifTableExists(fn, fallback) {
+  try { return await fn(); } catch (e) {
+    if (e && (e.code === 'ER_NO_SUCH_TABLE' || e.errno === 1146 || /no such table/i.test(String(e.message)))) return fallback;
+    throw e;
+  }
+}
+
+module.exports = { ifTableExists, pad, qmarks, chunk, envOf, audit, addLedger, reverseLedgerFor, availableCashPaise, getSettings };

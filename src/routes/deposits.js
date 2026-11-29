@@ -8,7 +8,7 @@ const { badRequest, notFound, HttpError } = require('../lib/errors');
 const { toPaise, fromPaise } = require('../engine/money');
 const { addMonths } = require('../engine/dates');
 const D = require('../engine/deposits');
-const { pad, envOf, audit, addLedger, reverseLedgerFor, availableCashPaise } = require('../services/common');
+const { ifTableExists, pad, envOf, audit, addLedger, reverseLedgerFor, availableCashPaise } = require('../services/common');
 
 const R = fromPaise;
 const fieldError = (field, message) => badRequest(message, { fields: { [field]: message } });
@@ -95,12 +95,19 @@ async function insertDeposit(tx, env, plan, { paid_on, amount, pay_mode, ref_no,
   return r.insertId;
 }
 
+// All plans (not voided) as the screens show them on `today`. Returns null when the investor tables do not exist yet.
+async function loadPlans(db, today) {
+  const plans = await ifTableExists(() => db.all(`${PLAN_SELECT} WHERE d.status <> 'void' ORDER BY d.id DESC`), null);
+  if (plans === null) return null;
+  const pays = await paymentsByPlan(db, plans.map((p) => p.id));
+  return plans.map((p) => present(p, pays.get(p.id), today));
+}
+
 module.exports = (router, { db }) => {
   router.get('/api/deposits', ...ownerOnly, async (ctx) => {
     const today = ctx.today();
-    const plans = await db.all(`${PLAN_SELECT} WHERE d.status <> 'void' ORDER BY d.id DESC`);
-    const pays = await paymentsByPlan(db, plans.map((p) => p.id));
-    const list = plans.map((p) => present(p, pays.get(p.id), today));
+    const list = await loadPlans(db, today);
+    if (list === null) throw new HttpError(503, 'The investor tables are not created in the database yet. Run "npm run migrate" on the server, then reload.');
     const active = list.filter((p) => p.status === 'active');
     return {
       plans: list,
@@ -264,3 +271,5 @@ module.exports = (router, { db }) => {
     return { ok: true };
   });
 };
+
+module.exports.loadPlans = loadPlans;

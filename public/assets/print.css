@@ -1,0 +1,32 @@
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #eef1f5; color: #111827; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Mangal, sans-serif; }
+.toolbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 16px; background: #fff; border-bottom: 1px solid #d5dbe3; }
+.toolbar button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 0; background: #243b9d; color: #fff; cursor: pointer; }
+.toolbar button.secondary { background: #e5e9f0; color: #1f2937; }
+.hint { color: #4b5563; }
+#sheet { max-width: 1100px; margin: 16px auto; padding: 24px 28px; background: #fff; border: 1px solid #d5dbe3; border-radius: 6px; }
+.biz { font-size: 13px; font-weight: 600; color: #4b5563; letter-spacing: .02em; }
+h1 { font-size: 22px; margin: 2px 0 2px; }
+.sub { color: #374151; }
+.gen { color: #6b7280; font-size: 12px; margin-top: 2px; }
+.empty { margin: 24px 0; color: #6b7280; }
+.loading, .error { color: #4b5563; }
+.error { color: #b91c1c; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+thead { display: table-header-group; }
+th { background: #e6ecf7; text-align: left; font-weight: 700; padding: 7px 8px; border-bottom: 1.5px solid #374151; vertical-align: bottom; }
+td { padding: 6px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+tr { page-break-inside: avoid; }
+.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.head td { background: #eef2f7; font-weight: 700; }
+tr.muted td { color: #6b7280; font-style: italic; }
+tr.total td { font-weight: 700; border-top: 1.5px solid #374151; border-bottom: 0; }
+tr.totals td { font-weight: 700; border-top: 1.5px solid #374151; border-bottom: 0; background: #f6f7f9; }
+.neg { color: #b91c1c; }
+@media print {
+  html, body { background: #fff; }
+  .no-print { display: none !important; }
+  #sheet { margin: 0; padding: 0; border: 0; border-radius: 0; max-width: none; }
+  th, tr.head td, tr.totals td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

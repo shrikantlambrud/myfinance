@@ -21,7 +21,7 @@ function createMysqlDb(dbCfg) {
   const mysql = require('mysql2/promise');
   const pool = mysql.createPool({
     host: dbCfg.host, port: dbCfg.port, user: dbCfg.user, password: dbCfg.password, database: dbCfg.database,
-    waitForConnections: true, connectionLimit: 10, charset: 'utf8mb4',
+    waitForConnections: true, connectionLimit: 10, charset: 'utf8mb4', ssl: dbCfg.ssl,
     dateStrings: true,      // DATE/DATETIME come back as plain strings, never JS Date objects (no timezone drift)
     decimalNumbers: true,   // DECIMAL comes back as a number, not a string
   });

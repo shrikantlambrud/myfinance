@@ -7,6 +7,7 @@ import * as loans from './views/loans.js';
 import * as people from './views/people.js';
 import * as money from './views/money.js';
 import * as deposits from './views/deposits.js';
+import * as reportCentre from './views/reports.js';
 import * as admin from './views/admin.js';
 import * as analytics from './views/analytics.js';
 
@@ -25,7 +26,7 @@ const ROUTES = [
   { re: /^\/deposits$/, nav: 'deposits', owner: true, view: deposits.list },
   { re: /^\/borrowed$/, nav: 'borrowed', owner: true, view: loans.list('taken') },
   { re: /^\/analytics$/, nav: 'analytics', owner: true, view: analytics.view },
-  { re: /^\/reports$/, nav: 'reports', owner: true, view: admin.reports },
+  { re: /^\/reports$/, nav: 'reports', owner: true, view: reportCentre.reports },
   { re: /^\/team$/, nav: 'team', owner: true, view: admin.team },
   { re: /^\/settings$/, nav: 'settings', owner: true, view: admin.settings },
   { re: /^\/more$/, nav: 'more', view: admin.more },
